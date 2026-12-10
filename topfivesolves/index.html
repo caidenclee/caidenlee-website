@@ -34,6 +34,14 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--white);overflow
 .frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;border:3px solid #000;border-radius:18px;
   overflow:hidden;box-shadow:0 8px 0 #000}
 .frame > div, .frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* full screen: video on top, a big exit button underneath so it never covers YouTube's controls */
+.fsx{display:none}
+.frame.isfs{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;
+  padding:0 0 calc(env(safe-area-inset-bottom) + 12px)}
+.frame.isfs > div, .frame.isfs iframe{position:relative;inset:auto;flex:1 1 auto;height:auto;min-height:0}
+.frame.isfs .fsx{display:flex;align-items:center;justify-content:center;flex:0 0 64px;margin:12px 14px 0;
+  border:3px solid #000;border-radius:20px;background:var(--panel);box-shadow:0 5px 0 #000;font:inherit;font-size:26px;cursor:pointer}
+.frame.isfs .fsx:active{transform:translateY(3px);box-shadow:0 2px 0 #000}
 .row{display:flex;gap:12px}
 .btn{flex:1;height:76px;border:3px solid #000;border-radius:22px;background:var(--panel);box-shadow:0 6px 0 #000;
   font:inherit;font-size:32px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;
@@ -80,7 +88,7 @@ twisty-player{width:100%;height:250px}
 <!-- 2. video -->
 <section id="video" class="screen">
   <div class="num k" id="vnum">#1</div>
-  <div class="frame"><div id="yt"></div></div>
+  <div class="frame" id="vframe"><div id="yt"></div><button class="fsx" id="vexit"><span class="k">EXIT FULL SCREEN</span></button></div>
   <div class="row"><button class="btn fs" id="vfull" aria-label="Full screen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button class="btn go" id="vnext"><span class="k">NEXT</span></button></div>
   <button class="x" id="vback" aria-label="Back">&#x2039;</button>
 </section>
@@ -162,11 +170,15 @@ function clipDone(){ clearInterval(watch); $('vnext').classList.add('pulse'); ex
 /* full screen: our big button where the browser allows it (desktop, Android, iPad).
    iPhone does not, so there the YouTube player's own full screen button is the way. */
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+function syncFull(){ $('vframe').classList.toggle('isfs', fsEl() === $('vframe')); }
+document.addEventListener('fullscreenchange', syncFull);
+document.addEventListener('webkitfullscreenchange', syncFull);
 function exitFull(){ try{ if(fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); }catch(e){} }
+$('vexit').addEventListener('click', exitFull);
 if(document.fullscreenEnabled || document.webkitFullscreenEnabled){
   $('vfull').hidden = false;
   $('vfull').addEventListener('click', () => {
-    const f = (player && player.getIframe && player.getIframe()) || $('yt');
+    const f = $('vframe');
     const go = f.requestFullscreen || f.webkitRequestFullscreen;
     if(go) try{ const r = go.call(f); if(r && r.catch) r.catch(() => {}); }catch(e){}
   });
