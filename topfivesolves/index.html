@@ -42,6 +42,12 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--white);overflow
 .frame.isfs .fsx{display:flex;align-items:center;justify-content:center;flex:0 0 64px;margin:12px 14px 0;
   border:3px solid #000;border-radius:20px;background:var(--panel);box-shadow:0 5px 0 #000;font:inherit;font-size:26px;cursor:pointer}
 .frame.isfs .fsx:active{transform:translateY(3px);box-shadow:0 2px 0 #000}
+/* stand-in full screen for iPhone */
+.frame.fake{position:fixed;inset:0;z-index:50;background:#000}
+@media (orientation:portrait){
+  .frame.fake{inset:auto;top:50%;left:50%;width:100vh;height:100vw;width:100dvh;height:100dvw;
+    transform:translate(-50%,-50%) rotate(90deg);padding-bottom:12px}
+}
 .row{display:flex;gap:12px}
 .btn{flex:1;height:76px;border:3px solid #000;border-radius:22px;background:var(--panel);box-shadow:0 6px 0 #000;
   font:inherit;font-size:32px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;
@@ -167,22 +173,27 @@ function play(s){
 }
 function clipDone(){ clearInterval(watch); $('vnext').classList.add('pulse'); exitFull(); }
 
-/* full screen: our big button where the browser allows it (desktop, Android, iPad).
-   iPhone does not, so there the YouTube player's own full screen button is the way. */
+/* full screen: real full screen where the browser allows it (computers, Android, iPad).
+   iPhone does not, so there the button stretches the video over the whole page instead,
+   turned sideways while the phone is upright (like the YouTube app). */
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const realFS = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 function syncFull(){ $('vframe').classList.toggle('isfs', fsEl() === $('vframe')); }
 document.addEventListener('fullscreenchange', syncFull);
 document.addEventListener('webkitfullscreenchange', syncFull);
-function exitFull(){ try{ if(fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); }catch(e){} }
-$('vexit').addEventListener('click', exitFull);
-if(document.fullscreenEnabled || document.webkitFullscreenEnabled){
-  $('vfull').hidden = false;
-  $('vfull').addEventListener('click', () => {
-    const f = $('vframe');
-    const go = f.requestFullscreen || f.webkitRequestFullscreen;
-    if(go) try{ const r = go.call(f); if(r && r.catch) r.catch(() => {}); }catch(e){}
-  });
+function exitFull(){
+  try{ if(fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); }catch(e){}
+  $('vframe').classList.remove('fake', 'isfs');
 }
+function enterFull(){
+  const f = $('vframe');
+  const go = realFS && (f.requestFullscreen || f.webkitRequestFullscreen);
+  if(go){ try{ const r = go.call(f); if(r && r.catch) r.catch(() => f.classList.add('fake', 'isfs')); return; }catch(e){} }
+  f.classList.add('fake', 'isfs');
+}
+$('vexit').addEventListener('click', exitFull);
+$('vfull').hidden = false;
+$('vfull').addEventListener('click', enterFull);
 function stop(){ clearInterval(watch); exitFull(); try{ if(ready) player.pauseVideo(); }catch(e){} }
 
 function openClip(s){ cur = s; $('vnum').innerHTML = '#'+s.n+' <span class="t">('+s.time+')</span>'; show('video'); play(s); }
