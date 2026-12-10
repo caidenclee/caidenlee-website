@@ -146,7 +146,7 @@ let cur = null, player = null, ready = false, watch = null;
 function show(id){ for(const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id===id); }
 
 /* list */
-for(const s of SOLVES){
+for(const s of [...SOLVES].reverse()){   // countdown: #5 at the top, #1 last
   const b = document.createElement('button'); b.className='pill'; b.id='p'+s.n;
   b.innerHTML = '<span class="k">#'+s.n+'</span>';
   b.addEventListener('click', () => openClip(s));
