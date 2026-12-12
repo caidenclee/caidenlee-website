@@ -1,173 +1,51 @@
 <!DOCTYPE html>
-<!-- Giveaway page. Identical in /giveaway1/ and /giveaway2/: the number comes from the folder name.
-     The card details live in card.json next to this file. Do NOT add card.json before the reveal time:
+<!-- Giveaway page. Every giveaway uses the shared template in /assets/giveaway/ (giveaway.css + giveaway.js);
+     only the number in the meta tags below differs between pages. To add giveaway N, copy this folder to
+     /giveawayN/, change the number in this file, and add an og.png (1200x630).
+     The gift card code goes in card.json next to this file, and ONLY at or after the reveal time:
      the site's code on GitHub is public, so anything pushed early can be read early.
-     card.json looks like: { "amount": "$25", "code": "XXXX-XXXX-XXXX", "pin": "", "note": "" }  (only "code" is required) -->
+     card.json looks like: { "code": "XXXX-XXXX-XXXX" } -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#16161a">
-<title>Giveaway | Caiden Lee</title>
+<meta name="theme-color" content="#0B0B0F">
+<title>Giveaway #2 | Caiden Lee</title>
+<meta name="description" content="Countdown to Caiden Lee's Cubicle gift card giveaway.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://caidenlee.com/giveaway2/">
+<meta property="og:title" content="Giveaway #2 | Caiden Lee">
+<meta property="og:description" content="Countdown to Caiden Lee's Cubicle gift card giveaway.">
+<meta property="og:image" content="https://caidenlee.com/giveaway2/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/Caiden Cube Logo black.png">
 <link rel="apple-touch-icon" href="/Caiden Cube Logo black.png">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#16161a;--ink:#f4f4f6;--muted:#9a9aa6;--accent:#7c6ff7;--accent2:#4b3fd1}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{min-height:100%;background:var(--bg);color:var(--ink)}
-body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;min-height:100svh;
-  display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 24px)}
-main{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}
-.eyebrow{font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
-
-.card{position:relative;width:100%;aspect-ratio:1.586;border-radius:22px;overflow:hidden;padding:22px;
-  background:radial-gradient(120% 90% at 0% 0%,rgba(255,255,255,.22),transparent 55%),linear-gradient(140deg,var(--accent),var(--accent2));
-  box-shadow:0 24px 60px -24px rgba(124,111,247,.7),inset 0 1px 0 rgba(255,255,255,.25);
-  display:flex;flex-direction:column;justify-content:space-between;text-align:left}
-.card::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.18) 50%,transparent 65%);
-  transform:translateX(-100%);animation:shine 4.5s ease-in-out infinite;pointer-events:none}
-@keyframes shine{60%,100%{transform:translateX(100%)}}
-.card-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-.card-top span:last-child{opacity:.8}
-.card-mid{flex:1;display:flex;align-items:center;justify-content:center}
-.card-foot{font-size:12px;font-weight:600;opacity:.85;letter-spacing:.02em}
-
-.clock{display:flex;gap:10px;justify-content:center;width:100%}
-.unit{flex:1;max-width:110px;text-align:center}
-.unit b{display:block;font-size:clamp(34px,11vw,52px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.unit span{display:block;margin-top:6px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
-.sep{font-size:clamp(28px,9vw,44px);font-weight:800;line-height:1;opacity:.55;padding-top:2px}
-
-.wait{font-size:22px;font-weight:800;animation:pulse 1.4s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.45}}
-
-.amount{font-size:clamp(40px,13vw,60px);font-weight:800;letter-spacing:-.03em;line-height:1}
-.reveal{animation:pop .5s cubic-bezier(.3,1.4,.5,1) both}
-@keyframes pop{from{opacity:0;transform:scale(.92)}}
-
-.when{font-size:15px;color:var(--muted);line-height:1.5}
-.when b{color:var(--ink);font-weight:600}
-
-.code{width:100%;border:1px solid rgba(255,255,255,.12);background:#1f1f26;border-radius:16px;padding:16px;cursor:pointer;
-  font:inherit;color:inherit;text-align:center;transition:border-color .15s ease}
-.code:active{transform:scale(.99)}
-.code small{display:block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
-.code strong{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:clamp(18px,5.6vw,24px);font-weight:700;
-  letter-spacing:.06em;word-break:break-all;-webkit-user-select:all;user-select:all}
-.code.copied{border-color:var(--accent)}
-.code.copied small{color:var(--accent)}
-.note{font-size:15px;color:var(--muted);line-height:1.5}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;
-  background:var(--accent);color:#fff;font-weight:700;font-size:15px;text-decoration:none}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<link rel="preload" href="/assets/fonts/komika-axis.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/giveaway/giveaway.css">
 </head>
 <body>
 <main>
-  <div class="eyebrow" id="eyebrow">Giveaway</div>
+  <p class="eyebrow" id="eyebrow">GIVEAWAY #2</p>
+  <h1 class="headline k pop">CUBICLE GIFT CARD</h1>
 
-  <div class="card" id="card" aria-live="polite">
-    <div class="card-top"><span>Cubicle Gift Card</span><span id="cardnum"></span></div>
-    <div class="card-mid" id="mid">
-      <div class="clock" id="clock" role="timer" aria-label="Time left">
-        <div class="unit"><b id="hh">--</b><span>Hours</span></div><div class="sep">:</div>
-        <div class="unit"><b id="mm">--</b><span>Minutes</span></div><div class="sep">:</div>
-        <div class="unit"><b id="ss">--</b><span>Seconds</span></div>
-      </div>
-    </div>
-    <div class="card-foot">caidenlee.com</div>
+  <div class="clock pop" id="clock" role="timer" aria-label="Time left">
+    <div class="box unit" id="ud" hidden><b class="k gold" id="dd">00</b><span>DAYS</span></div>
+    <div class="box unit"><b class="k gold" id="hh">00</b><span>HOURS</span></div>
+    <div class="box unit"><b class="k gold" id="mm">00</b><span>MINUTES</span></div>
+    <div class="box unit"><b class="k gold" id="ss">00</b><span>SECONDS</span></div>
   </div>
+  <div class="box solo" id="solo" aria-live="polite" hidden><div class="solo-txt k" id="solotxt">UNLOCKING</div></div>
+  <button class="copy" id="copy" type="button" hidden>TAP TO COPY</button>
 
-  <p class="when" id="when">Opens <b>Sunday, Dec 13 at 10:00 AM Pacific</b></p>
-
-  <div id="prize" hidden style="width:100%;display:flex;flex-direction:column;gap:14px;align-items:center">
-    <button class="code" id="code" type="button"><small id="codelab">Gift card code · tap to copy</small><strong id="codetxt"></strong></button>
-    <button class="code" id="pin" type="button" hidden><small id="pinlab">PIN · tap to copy</small><strong id="pintxt"></strong></button>
-    <p class="note" id="note" hidden></p>
-    <a class="btn" href="https://www.thecubicle.com/" target="_blank" rel="noopener">Shop at TheCubicle</a>
-  </div>
+  <p class="line" id="line">Opens Sunday, Dec 13 at 10:00 AM Pacific</p>
+  <p class="local" id="local" hidden></p>
 </main>
-
-<script>
-(function(){
-  // 10:00 AM Pacific (PST, UTC-8) on Sunday, December 13, 2026
-  var REVEAL = Date.UTC(2026, 11, 13, 18, 0, 0);
-  var $ = function(id){ return document.getElementById(id); };
-  var m = location.pathname.match(/giveaway(\d+)/i);
-  var n = m ? m[1] : '';
-  if(n){ document.title = 'Giveaway #' + n + ' | Caiden Lee'; $('eyebrow').textContent = 'Giveaway #' + n; $('cardnum').textContent = '#' + n; }
-
-  // Use the server's clock when we can, so a wrong phone clock does not skew the timer
-  var skew = 0;
-  try{
-    fetch(location.pathname, {method:'HEAD', cache:'no-store'}).then(function(r){
-      var d = Date.parse(r.headers.get('Date') || '');
-      if(!isNaN(d)) skew = d - Date.now();
-    }).catch(function(){});
-  }catch(e){}
-  var now = function(){ return Date.now() + skew; };
-
-  var pad = function(x){ return (x < 10 ? '0' : '') + x; };
-  var timer = null, polling = null, done = false;
-
-  function tick(){
-    if(polling || done) return;
-    var left = Math.max(0, Math.ceil((REVEAL - now()) / 1000));
-    $('hh').textContent = pad(Math.floor(left / 3600));
-    $('mm').textContent = pad(Math.floor(left % 3600 / 60));
-    $('ss').textContent = pad(left % 60);
-    if(left <= 0){ clearInterval(timer); timer = null; unlock(); }
-  }
-
-  function unlock(){
-    if(polling || done) return;
-    $('mid').innerHTML = '<div class="wait">Unlocking…</div>';
-    $('when').textContent = 'The card shows up here in a moment. No need to refresh.';
-    var tryLoad = function(){
-      fetch('card.json?t=' + Date.now(), {cache:'no-store'})
-        .then(function(r){ if(!r.ok) throw 0; return r.json(); })
-        .then(function(c){ if(!c || !c.code) throw 0; clearInterval(polling); show(c); })
-        .catch(function(){});
-    };
-    tryLoad(); polling = setInterval(tryLoad, 5000);
-  }
-
-  function show(c){
-    done = true;
-    var mid = $('mid'); mid.innerHTML = '';
-    var a = document.createElement('div'); a.className = 'amount reveal'; a.textContent = c.amount || 'Unlocked'; mid.appendChild(a);
-    $('when').hidden = true;
-    $('codetxt').textContent = c.code;
-    if(c.pin){ $('pin').hidden = false; $('pintxt').textContent = c.pin; }
-    if(c.note){ $('note').hidden = false; $('note').textContent = c.note; }
-    $('prize').hidden = false; $('prize').classList.add('reveal');
-  }
-
-  function copy(btn, lab, text, base){
-    var done = function(ok){
-      lab.textContent = ok ? 'Copied!' : 'Press and hold to copy';
-      btn.classList.toggle('copied', ok);
-      clearTimeout(btn._t); btn._t = setTimeout(function(){ lab.textContent = base; btn.classList.remove('copied'); }, 1500);
-    };
-    var fallback = function(){
-      var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', '');
-      t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
-      document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length);
-      var ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
-      t.remove(); done(ok);
-    };
-    if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
-    else fallback();
-  }
-  $('code').addEventListener('click', function(){ copy($('code'), $('codelab'), $('codetxt').textContent, 'Gift card code · tap to copy'); });
-  $('pin').addEventListener('click', function(){ copy($('pin'), $('pinlab'), $('pintxt').textContent, 'PIN · tap to copy'); });
-
-  timer = setInterval(tick, 250); tick();
-  // phones pause timers in background tabs; catch up as soon as the page is visible again
-  document.addEventListener('visibilitychange', function(){ if(!document.hidden && !done) tick(); });
-})();
-</script>
+<footer><a href="https://caidenlee.com">caidenlee.com</a></footer>
+<script src="/assets/giveaway/giveaway.js"></script>
 </body>
 </html>

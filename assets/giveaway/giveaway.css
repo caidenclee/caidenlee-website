@@ -1,0 +1,76 @@
+/* Giveaway countdown pages (/giveaway1, /giveaway2, ...). Shared by every giveaway page. */
+@font-face{font-family:"Komika Axis";src:url("/assets/fonts/komika-axis.ttf") format("truetype");font-display:swap}
+
+:root{
+  --ink:#0B0B0F; --panel:#1D1D28; --white:#F4F4F8; --muted:#B9B9C6; --gold:#FFD000; --black:#000; --violet:#6046FF;
+  --komika:"Komika Axis", Impact, sans-serif;
+  --rubik:Rubik, sans-serif;
+  /* digit size: the brief's clamp, capped by screen height so short laptop windows never scroll */
+  --digit:min(clamp(64px, 19vw, 170px), calc((100vw - 94px) / 5.7), 24svh);
+  /* (the middle term keeps three boxes on one row on narrow phones) */
+  --gap:clamp(8px, 1.6vw, 20px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--ink);color:var(--white);font-family:var(--rubik);
+  min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(env(safe-area-inset-top) + 20px) calc(env(safe-area-inset-right) + 16px)
+          calc(env(safe-area-inset-bottom) + 52px) calc(env(safe-area-inset-left) + 16px);
+  overflow-x:hidden}
+/* the one violet glow, top center */
+body::before{content:"";position:fixed;left:50%;top:0;width:min(1100px,140vw);height:70vh;transform:translate(-50%,-45%);
+  background:radial-gradient(closest-side, rgba(96,70,255,.3), rgba(96,70,255,0));pointer-events:none;z-index:0}
+
+main{position:relative;z-index:1;width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+
+/* signature text: fat black outline behind the fill (a ring of hard shadows, about 1/8 of the size,
+   round with no spiky corners) + a hard black shadow offset down and right with zero blur */
+.k{font-family:var(--komika);font-weight:400;text-transform:uppercase;color:var(--white);
+  text-shadow:0.110em 0em 0 var(--black), 0.102em 0.042em 0 var(--black), 0.078em 0.078em 0 var(--black), 0.042em 0.102em 0 var(--black), 0em 0.110em 0 var(--black), -0.042em 0.102em 0 var(--black), -0.078em 0.078em 0 var(--black), -0.102em 0.042em 0 var(--black), -0.110em 0em 0 var(--black), -0.102em -0.042em 0 var(--black), -0.078em -0.078em 0 var(--black), -0.042em -0.102em 0 var(--black), 0em -0.110em 0 var(--black), 0.042em -0.102em 0 var(--black), 0.078em -0.078em 0 var(--black), 0.102em -0.042em 0 var(--black);
+  filter:drop-shadow(.05em .07em 0 var(--black))}
+.k.gold{color:var(--gold)}
+
+/* signature box: panel, 6px black border, 8px gold top edge, hard shadow */
+.box{background:var(--panel);border:6px solid var(--black);border-radius:20px;
+  box-shadow:inset 0 8px 0 var(--gold), 10px 12px 0 var(--black)}
+
+.eyebrow{font-weight:800;color:var(--gold);letter-spacing:.2em;font-size:clamp(14px, 3.5vw, 22px);line-height:1.2;
+  margin-right:-.2em}
+.headline{font-size:min(clamp(34px, 9vw, 96px), 11svh);line-height:1.05;rotate:-2deg;
+  margin:clamp(6px, 1.4vh, 14px) 0 clamp(22px, 5.5vh, 56px);max-width:100%}
+
+/* countdown */
+.clock{display:flex;justify-content:center;gap:var(--gap);padding-right:10px;font-size:var(--digit)}
+.clock.four{font-size:calc(var(--digit) * .7)}
+.unit{width:max(calc(1.9em + 12px), 16.5vw);padding:calc(8px + .12em) 0 .16em;display:flex;flex-direction:column;align-items:center}
+.clock.four .unit{width:max(calc(1.9em + 12px), 12.5vw)}
+.clock.four .unit span{font-size:clamp(10px, 2.4vw, 18px);letter-spacing:.1em;margin-right:-.1em}
+.unit b{display:block;font-size:1em;line-height:1;font-weight:400;margin:-.05em 0 .4em;padding-left:.05em}
+.unit span{display:block;font-weight:800;color:var(--muted);letter-spacing:.15em;margin-right:-.15em;
+  font-size:clamp(12px, 3vw, 20px);line-height:1.2}
+
+/* unlocking / revealed: one box */
+.solo{width:min(100%, calc(3 * max(calc(1.9em + 12px), 16.5vw) + 2 * var(--gap)));font-size:var(--digit);
+  margin-right:10px;padding:calc(8px + .2em) .22em .2em;display:flex;align-items:center;justify-content:center;min-height:1.35em}
+.solo-txt{font-size:.62em;line-height:1.1;white-space:nowrap}
+.solo.code{cursor:pointer}
+.solo.code:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.copy{margin-top:clamp(18px, 3.4vh, 30px);margin-right:6px;font-family:var(--rubik);font-weight:800;font-size:clamp(16px, 3.8vw, 22px);
+  letter-spacing:.08em;color:var(--black);background:var(--gold);border:6px solid var(--black);border-radius:999px;
+  padding:.55em 1.5em;box-shadow:6px 7px 0 var(--black);cursor:pointer}
+.copy:active{translate:3px 4px;box-shadow:3px 3px 0 var(--black)}
+.copy:focus-visible{outline:3px solid var(--white);outline-offset:4px}
+
+.line{margin-top:clamp(22px, 4.2vh, 44px);font-weight:600;font-size:clamp(15px, 3.6vw, 22px);line-height:1.35;color:var(--white)}
+.local{margin-top:4px;font-weight:600;font-size:clamp(13px, 3vw, 18px);line-height:1.35;color:var(--muted)}
+
+footer{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);text-align:center;z-index:1}
+footer a{font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;padding:8px 10px}
+footer a:hover,footer a:focus-visible{text-decoration:underline}
+
+[hidden]{display:none!important}
+
+/* motion: one pop on load and one on reveal, nothing else */
+.pop{animation:pop .25s ease-out both}
+@keyframes pop{from{scale:.9;opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
