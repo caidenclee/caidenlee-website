@@ -2,7 +2,7 @@
 @font-face{font-family:"Komika Axis";src:url("/assets/fonts/komika-axis.ttf") format("truetype");font-display:swap}
 
 :root{
-  --ink:#0B0B0F; --panel:#1D1D28; --white:#F4F4F8; --muted:#B9B9C6; --gold:#FFD000; --black:#000; --violet:#6046FF;
+  --ink:#0B0B0F; --panel:#1D1D28; --white:#F4F4F8; --muted:#B9B9C6; --gold:#FFD000; --black:#000; --violet:#6046FF; --green:#3BE36B;
   --komika:"Komika Axis", Impact, sans-serif;
   --rubik:Rubik, sans-serif;
   /* digit size: the brief's clamp, capped by screen height so short laptop windows never scroll */
@@ -29,6 +29,7 @@ main{position:relative;z-index:1;width:100%;display:flex;flex-direction:column;a
   text-shadow:0.110em 0em 0 var(--black), 0.102em 0.042em 0 var(--black), 0.078em 0.078em 0 var(--black), 0.042em 0.102em 0 var(--black), 0em 0.110em 0 var(--black), -0.042em 0.102em 0 var(--black), -0.078em 0.078em 0 var(--black), -0.102em 0.042em 0 var(--black), -0.110em 0em 0 var(--black), -0.102em -0.042em 0 var(--black), -0.078em -0.078em 0 var(--black), -0.042em -0.102em 0 var(--black), 0em -0.110em 0 var(--black), 0.042em -0.102em 0 var(--black), 0.078em -0.078em 0 var(--black), 0.102em -0.042em 0 var(--black);
   filter:drop-shadow(.05em .07em 0 var(--black))}
 .k.gold{color:var(--gold)}
+.unit b.k{color:var(--green)}
 
 /* signature box: panel, 6px black border, 8px gold top edge, hard shadow */
 .box{background:var(--panel);border:6px solid var(--black);border-radius:20px;
