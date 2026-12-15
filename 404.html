@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found | Caiden Lee</title>
+<link rel="icon" href="/Caiden Cube Logo black.png">
+<script>
+  // Page links are lowercase (caidenlee.com/xuanyisub3). If someone types capitals
+  // (caidenlee.com/Xuanyisub3), send them to the lowercase version.
+  var p = location.pathname, l = p.toLowerCase();
+  if (p !== l) location.replace(l + location.search + location.hash);
+</script>
+<style>
+  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+    background:#0B0B0F;color:#F4F4F8;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:24px}
+  h1{margin:0;font-size:28px}
+  a{color:#FFD000}
+</style>
+</head>
+<body>
+  <h1>Page not found</h1>
+  <p><a href="/">Go to caidenlee.com</a></p>
+</body>
+</html>
