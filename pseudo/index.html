@@ -107,6 +107,12 @@ kbd{font-family:inherit;background:var(--card);border:1px solid var(--line);bord
 #line td.c{text-align:right;color:var(--faint);font-weight:600;font-variant-numeric:tabular-nums}
 #line tr.hit td{background:rgba(74,222,128,.06)}
 #line tr.hit td.l,#line tr.hit td.c{color:var(--win)}
+#mynote{display:none;text-align:left;background:var(--panel);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:12px 16px;margin:0 0 12px}
+#mynote .lbl{margin:0 0 4px}
+#mynoteT{margin:0;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.rowi.open{cursor:pointer;transition:background .12s}
+.rowi.open:hover{background:rgba(255,255,255,.06)}
+.rowi.view{background:var(--tint);box-shadow:inset 3px 0 0 var(--accent)}
 #credit{color:var(--faint);font-size:12px;margin:12px 0 22px;text-align:left}
 #credit a{color:var(--dim)}
 #net{display:grid;grid-template-columns:repeat(12,11px);grid-auto-rows:11px;gap:1px}
@@ -186,6 +192,7 @@ kbd{font-family:inherit;background:var(--card);border:1px solid var(--line);bord
         <div><span class="vl" id="themL"></span><b id="themN"></b><span class="vst" id="themS"></span></div>
       </div>
       <p id="verdict"></p>
+      <div id="mynote"><p class="lbl">Your notes</p><p id="mynoteT"></p></div>
       <table id="line"></table>
       <p id="credit"></p>
       <button class="start" id="next">NEXT</button>
@@ -242,7 +249,7 @@ function drawNet(seq){
   $("net").innerHTML=h;
 }
 
-let solver="all",queue=[],idx=0,res=[],mine=1,revealed=false;
+let solver="all",queue=[],idx=0,res=[],mine=1,revealed=false,view=null;
 function pool(){return SOLVES.filter(s=>solver==="all"||first(s.who)===solver);}
 function show(id){for(const s of ["setup","play","done"])$(s).style.display="none";$(id).style.display=id==="play"?"grid":"flex";window.scrollTo(0,0);}
 function renderSetup(){
@@ -251,53 +258,84 @@ function renderSetup(){
   $("last").textContent=store.last?"Last session: beat or matched "+store.last.ok+" of "+store.last.n:"";
 }
 function start(){
-  queue=pool().slice();for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}idx=0;res=[];show("play");load();
+  queue=pool().slice();for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}idx=0;res=[];view=null;show("play");load();
 }
 function cur(){return queue[idx];}
-function load(){
-  const s=cur(),t=s.head;mine=t;revealed=false;
-  $("count").innerHTML=pad(idx+1)+" <span>/ "+pad(queue.length)+"</span>";
+function bar(i){
+  const s=queue[i];
+  $("count").innerHTML=pad(i+1)+" <span>/ "+pad(queue.length)+"</span>";
   $("scramble").textContent=s.scr;drawNet(s.scr);
+}
+const wide=()=>window.matchMedia("(min-width:980px)").matches;
+function toTop(){window.scrollTo(0,0);$("stage").scrollTop=0;}
+function load(){
+  const s=cur(),t=s.head;mine=t;revealed=false;view=null;
+  bar(idx);
   $("who").innerHTML="<b>"+first(s.who)+"</b> &nbsp; "+STAGE[t];
   $("big").textContent=s.stages[t];
   $("moves").value="";$("note").value="";
   renderSeg();$("ask").style.display="block";$("out").style.display="none";
   renderList();
-  if(window.matchMedia("(min-width:980px)").matches)$("moves").focus();
+  if(wide())$("moves").focus();
 }
 function renderSeg(){$("seg").innerHTML=[1,2,3,4].map(k=>'<button type="button" data-p="'+k+'" class="'+(k===mine?"on":"")+'" aria-pressed="'+(k===mine)+'">'+SHORT[k]+'</button>').join("");}
+const esc=t=>String(t).replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
 function renderList(){
   $("list").innerHTML='<p class="lbl">Session</p>'+queue.map((s,i)=>{
     const r=res[i],t=s.head;let right="",extra="";
     if(r){ // only after you submit or skip: their time and move count
       extra='<span class="nt">'+s.time+" single, "+STAGE[t]+" in "+s.stages[t]+'</span>';
       right='<span class="res '+(r.r==="miss"?"miss":"win")+'">'+(r.p!==t?SHORT[r.p]+" ":"")+diffText(r.d)+'</span>';
-      if(r.n)extra+='<span class="nt">'+r.n.replace(/[<>&]/g,"")+'</span>';
+      if(r.n)extra+='<span class="nt">'+esc(r.n)+'</span>';
     }
     const name=i<=idx?'<b>'+first(s.who)+'</b> <span class="st">'+SHORT[t]+'</span>':"";
-    return '<div class="rowi'+(i===idx?" cur":"")+'"><span class="n">'+pad(i+1)+'</span><span>'+name+'</span>'+(right||"<span></span>")+extra+'</div>';
+    // tap a finished solve to look back at it; tap the current one to return
+    const open=(r&&i!==idx)||(i===idx&&view!==null);
+    const cls="rowi"+(i===idx?" cur":"")+(i===view?" view":"")+(open?" open":"");
+    const attrs=open?' data-i="'+i+'" role="button" tabindex="0" aria-label="'+(i===idx?"Back to solve "+(i+1):"Look back at solve "+(i+1))+'"':"";
+    return '<div class="'+cls+'"'+attrs+'><span class="n">'+pad(i+1)+'</span><span>'+name+'</span>'+(right||"<span></span>")+extra+'</div>';
   }).join("");
 }
 function judge(p,m,t,c){if(p>t)return "win";if(p<t)return "miss";return m<c?"win":(m===c?"tie":"miss");}
 function diffText(d){return d===0?"0":(d>0?"+"+d:"-"+(-d));}
-function reveal(){
-  const s=cur(),t=s.head,c=s.stages[t],name=first(s.who),raw=$("moves").value,v=$("verdict");
-  if(raw===""){$("moves").focus();return;}
-  const m=Math.max(0,Math.min(80,parseInt(raw,10)||0)),r=judge(mine,m,t,c),n=$("note").value.trim(),d=m-c;
-  $("youN").textContent=m;$("youS").textContent=STAGE[mine];
-  $("themL").textContent=name;$("themN").textContent=c;$("themS").textContent=STAGE[t];
+/* fill the result panel for solve i from what was saved when you checked it */
+function renderOut(i){
+  const s=queue[i],r=res[i],t=s.head,c=s.stages[t],v=$("verdict"),d=r.d;
+  $("youN").textContent=r.m;$("youS").textContent=STAGE[r.p];
+  $("themL").textContent=first(s.who);$("themN").textContent=c;$("themS").textContent=STAGE[t];
   const mv=k=>k+(k===1?" move":" moves");
   let txt=d===0?"Same move count":(d<0?"You were "+mv(-d)+" less":"You were "+mv(d)+" more");
-  if(mine>t)txt+=", and you got more pairs";else if(mine<t)txt+=", with fewer pairs";
-  v.textContent=txt;v.className=r==="miss"?"miss":"win";
-  res[idx]={p:mine,m:m,r:r,n:n,d:d};
-  store.log.push({id:s.id,p:mine,m:m,c:c,r:r,n:n,ts:Date.now()});if(store.log.length>1000)store.log.shift();save();
+  if(r.p>t)txt+=", and you got more pairs";else if(r.p<t)txt+=", with fewer pairs";
+  v.textContent=txt;v.className=r.r==="miss"?"miss":"win";
+  $("mynote").style.display=r.n?"block":"none";$("mynoteT").textContent=r.n||"";
   let rows=s.insp?'<tr><td class="l">inspection</td><td class="m">'+s.insp+'</td><td class="c"></td></tr>':"";
   rows+=s.steps.map(x=>'<tr'+(x[2]===c?' class="hit"':"")+'><td class="l">'+x[0]+'</td><td class="m">'+x[1]+'</td><td class="c">'+x[2]+'</td></tr>').join("");
   $("line").innerHTML=rows;
   $("credit").innerHTML=s.who+", "+s.time+" single, "+s.ctx+". Running move count on the right. Reconstruction by "+s.rec+"."+(s.link?' <a href="'+s.link+'" target="_blank" rel="noopener">source</a>':"");
-  $("next").textContent=idx+1<queue.length?"NEXT":"FINISH";
-  $("ask").style.display="none";$("out").style.display="block";revealed=true;renderList();
+  const past=i!==idx;
+  $("next").textContent=past?"BACK TO "+pad(idx+1):(idx+1<queue.length?"NEXT":"FINISH");
+  $("keys2").innerHTML=past?"<kbd>enter</kbd> back":"<kbd>enter</kbd> next &nbsp; <kbd>r</kbd> retry";
+  $("ask").style.display="none";$("out").style.display="block";
+}
+function reveal(){
+  const s=cur(),t=s.head,c=s.stages[t],raw=$("moves").value;
+  if(raw===""){$("moves").focus();return;}
+  const m=Math.max(0,Math.min(80,parseInt(raw,10)||0)),r=judge(mine,m,t,c),n=$("note").value.trim(),d=m-c;
+  res[idx]={p:mine,m:m,r:r,n:n,d:d};
+  store.log.push({id:s.id,p:mine,m:m,c:c,r:r,n:n,ts:Date.now()});if(store.log.length>1000)store.log.shift();save();
+  revealed=true;renderOut(idx);renderList();
+}
+function openPast(i){
+  if(i===idx){backToCurrent();return;}
+  if(!res[i])return;
+  view=i;bar(i);renderOut(i);renderList();toTop();
+}
+function backToCurrent(){
+  view=null;bar(idx);
+  if(revealed)renderOut(idx);
+  else{$("ask").style.display="block";$("out").style.display="none";}
+  renderList();toTop();
+  if(!revealed&&wide())$("moves").focus();
 }
 function next(){
   if(idx+1<queue.length){idx++;load();return;}
@@ -313,9 +351,19 @@ $("backBtn").onclick=()=>{renderSetup();show("setup");};
 $("quit").onclick=()=>{renderSetup();show("setup");};
 $("seg").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;mine=+b.dataset.p;renderSeg();});
 $("entry").onsubmit=e=>{e.preventDefault();reveal();};
-$("next").onclick=next;
+$("next").onclick=()=>{if(view!==null)backToCurrent();else next();};
+$("list").addEventListener("click",e=>{const r=e.target.closest("[data-i]");if(r)openPast(+r.dataset.i);});
+$("list").addEventListener("keydown",e=>{
+  const r=e.target.closest("[data-i]");if(!r)return;
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();openPast(+r.dataset.i);}
+});
 document.addEventListener("keydown",e=>{
-  if($("play").style.display!=="grid"||!revealed)return;
+  if($("play").style.display!=="grid")return;
+  if(view!==null){ // looking back at an old solve
+    if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();backToCurrent();}
+    return;
+  }
+  if(!revealed)return;
   if(e.key==="Enter"){e.preventDefault();next();}
   else if(e.key==="r"){load();}
 });
