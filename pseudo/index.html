@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pseudo Trainer | Caiden Lee</title>
+<meta name="description" content="Real pseudo solves from Xuanyi Geng and Tymon Kolasinski. Take their scramble and match or beat their move count.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#0e0f13;--panel:#14161b;--btn:#181a20;--line:#262a33;--fg:#e7e9ee;--dim:#7d8492;--faint:#4b5160;--mint:#6ee7a8;--warn:#f0a35e}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;line-height:1.5}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0 0 8px}
+.opt{background:var(--btn);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--dim);font-weight:500}
+.opt.on{border-color:var(--mint);color:var(--mint)}
+.opt small{display:block;font-size:11px;color:var(--faint);margin-top:2px;font-weight:400}
+.opt.on small{color:var(--dim)}
+.start{width:100%;background:var(--mint);color:#0e0f13;border:none;border-radius:10px;padding:15px;font-weight:700;letter-spacing:.1em}
+.ghost{background:var(--btn);border:1px solid var(--line);border-radius:10px;padding:9px 16px;color:var(--dim)}
+.ghost:hover{color:var(--fg)}
+kbd{background:var(--btn);border:1px solid var(--line);border-radius:5px;padding:1px 7px;font-size:11px;color:var(--fg)}
+
+/* setup */
+#setup{min-height:100%;display:flex;align-items:center;justify-content:center;padding:32px 20px}
+#setup .col{width:100%;max-width:434px}
+#setup h1{font-size:28px;line-height:1.3;font-weight:700;text-align:center;margin:0 0 10px}
+#setup .lead{color:var(--dim);text-align:center;margin:0 0 34px}
+.optrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:26px}
+#last{color:var(--dim);font-size:12px;text-align:center;margin:16px 0 0;min-height:18px}
+
+/* practice: csTimer layout */
+#play{display:none;height:100%;grid-template-columns:300px minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr)}
+#bar{grid-column:1/4;display:grid;grid-template-columns:300px minmax(0,1fr) 300px;align-items:center;border-bottom:1px solid var(--line);min-height:78px}
+#count{padding-left:22px;font-size:20px;font-weight:700}
+#count span{color:var(--faint);font-weight:400}
+#scramble{text-align:center;text-wrap:balance;font-size:clamp(16px,1.55vw,22px);padding:14px 10px;letter-spacing:.02em;user-select:text;-webkit-user-select:text}
+#bar .r{padding-right:22px;text-align:right}
+#list{border-right:1px solid var(--line);overflow-y:auto;padding:16px 0}
+#list .lbl{padding:0 22px}
+.rowi{display:grid;grid-template-columns:26px 1fr auto;gap:8px;padding:7px 22px;color:var(--dim);font-size:13px}
+.rowi b{color:var(--fg);font-weight:500}
+.rowi>span{white-space:nowrap}
+.rowi .nt{white-space:normal}
+.rowi.cur{background:var(--panel)}
+.rowi .n{color:var(--faint)}
+.rowi .res{font-weight:700}
+.rowi .res.win{color:var(--mint)}.rowi .res.miss{color:var(--warn)}
+.rowi .nt{grid-column:2/4;color:var(--faint);font-size:12px}
+.rowi .st{color:var(--dim)}
+#stage{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;text-align:center;overflow-y:auto}
+#side{display:flex;align-items:flex-end;justify-content:flex-end;padding:22px}
+#who{font-size:15px;color:var(--dim);margin:0}
+#who b{color:var(--fg);font-weight:500}
+#big{font-size:clamp(96px,14vw,168px);font-weight:700;line-height:1.05;letter-spacing:-.04em;margin:4px 0 0}
+#unit{color:var(--dim);margin:0 0 34px}
+#entry{display:grid;grid-template-columns:auto auto;gap:10px 12px;align-items:stretch;justify-content:center}
+.seg{display:flex}
+.seg button{background:var(--btn);border:1px solid var(--line);border-right-width:0;padding:10px 13px;color:var(--dim)}
+.seg button:first-child{border-radius:10px 0 0 10px}
+.seg button:last-child{border-radius:0 10px 10px 0;border-right-width:1px}
+.seg button.on{color:var(--mint);border-color:var(--mint);border-right-width:1px}
+.seg button.on+button{border-left-width:0}
+#moves{width:118px;background:var(--btn);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-size:16px;-moz-appearance:textfield}
+#moves::-webkit-outer-spin-button,#moves::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#note{grid-column:1/3;background:none;border:none;border-bottom:1px solid var(--line);padding:8px 2px;color:var(--fg);outline:none}
+#note:focus{border-bottom-color:var(--mint)}
+::placeholder{color:var(--faint)}
+#check{grid-column:1/3}
+#keys{color:var(--faint);font-size:12px;margin:22px 0 0}
+#out{display:none;width:100%;max-width:560px}
+#vs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}
+#vs div{display:flex;flex-direction:column;align-items:center}
+#vs .vl{color:var(--dim);font-size:15px}
+#vs b{font-size:clamp(64px,9vw,104px);font-weight:700;line-height:1.05;letter-spacing:-.04em}
+#vs .vst{color:var(--faint);font-size:12px}
+#verdict{font-size:20px;font-weight:700;margin:0 0 26px}
+#verdict.win{color:var(--mint)}#verdict.miss{color:var(--warn)}
+#line{width:100%;border-collapse:collapse;text-align:left}
+#line td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top}
+#line tr:last-child td{border-bottom:1px solid var(--line)}
+#line td.l{color:var(--dim);white-space:nowrap;padding-right:16px;font-size:12px}
+#line td.m{user-select:text;-webkit-user-select:text}
+#line td.c{text-align:right;color:var(--faint)}
+#line tr.hit td.l,#line tr.hit td.c{color:var(--mint)}
+#credit{color:var(--faint);font-size:12px;margin:10px 0 22px;text-align:left}
+#credit a{color:var(--dim)}
+#net{display:grid;grid-template-columns:repeat(12,11px);grid-auto-rows:11px;gap:1px}
+#net i{display:block;border-radius:1px}
+
+/* summary */
+#done{display:none;min-height:100%;align-items:center;justify-content:center;padding:32px 20px}
+#done .col{width:100%;max-width:434px;text-align:center}
+#done h1{font-size:44px;margin:0;font-weight:700}
+#done p{color:var(--dim);margin:6px 0 28px}
+#done .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+@media (max-width:820px){
+ html,body{height:auto}
+ #play{display:none;grid-template-columns:1fr;grid-template-rows:auto;height:auto}
+ #bar{grid-column:1;grid-template-columns:auto 1fr auto}
+ #count{padding-left:14px;font-size:16px}
+ #bar .r{padding-right:14px}
+ #scramble{grid-column:1/4;grid-row:2;border-top:1px solid var(--line)}
+ #bar{min-height:0;padding-top:8px}
+ #stage{padding:26px 14px 22px}
+ #side{order:3;justify-content:center;padding:0 14px 26px}
+ #net{grid-template-columns:repeat(12,14px);grid-auto-rows:14px}
+ #list{border-right:none;border-top:1px solid var(--line);order:4}
+ #stage{order:2}
+ #keys,#keys2{display:none}
+ #entry{grid-template-columns:1fr auto}
+ #list .lbl,.rowi{padding-left:14px;padding-right:14px}
+ #entry{width:100%}
+ .seg button{flex:1;padding:10px 4px}
+ #moves{width:92px}
+}
+</style>
+</head>
+<body>
+
+<section id="setup"><div class="col">
+  <h1>Pseudo Trainer</h1>
+  <p class="lead">Real pseudo solves. Match or beat their moves.</p>
+  <p class="lbl">Solver</p>
+  <div class="optrow" id="solverRow"></div>
+  <button class="start" id="startBtn">START</button>
+  <p id="last"></p>
+</div></section>
+
+<section id="play">
+  <div id="bar">
+    <div id="count"></div>
+    <div id="scramble"></div>
+    <div class="r"><button class="ghost" id="quit">exit</button></div>
+  </div>
+  <div id="list"></div>
+  <div id="stage">
+    <div id="ask">
+      <p id="who"></p>
+      <div id="big"></div>
+      <p id="unit">moves to beat</p>
+      <form id="entry">
+        <div class="seg" id="seg" role="group" aria-label="How far you got"></div>
+        <input id="moves" type="number" inputmode="numeric" min="0" max="80" placeholder="moves" aria-label="Your move count">
+        <input id="note" type="text" maxlength="200" placeholder="notes (optional)" aria-label="Notes on your solution">
+        <button class="start" id="check" type="submit">CHECK</button>
+      </form>
+      <p id="keys"><kbd>enter</kbd> check</p>
+    </div>
+    <div id="out">
+      <div id="vs">
+        <div><span class="vl">You</span><b id="youN"></b><span class="vst" id="youS"></span></div>
+        <div><span class="vl" id="themL"></span><b id="themN"></b><span class="vst" id="themS"></span></div>
+      </div>
+      <p id="verdict"></p>
+      <table id="line"></table>
+      <p id="credit"></p>
+      <button class="start" id="next">NEXT</button>
+      <p id="keys2" style="color:var(--faint);font-size:12px;margin:16px 0 0"><kbd>enter</kbd> next &nbsp; <kbd>r</kbd> retry</p>
+    </div>
+  </div>
+  <div id="side"><div id="net" aria-hidden="true"></div></div>
+</section>
+
+<section id="done"><div class="col">
+  <h1 id="score"></h1>
+  <p id="scoreSub"></p>
+  <div class="two"><button class="ghost" id="backBtn">setup</button><button class="start" id="againBtn">AGAIN</button></div>
+</div></section>
+
+<script>
+/* Real pseudo solves. Add more objects to this list to grow the trainer. */
+const SOLVES=[{"id":"41724","who":"Xuanyi Geng","time":"3.61","ctx":"Deqing Small & Special 2026, part of the 3.71 average","rec":"Stewy","scr":"U' F2 L2 U R2 D' F2 U2 F2 L' D' U2 L2 F L B2 D2 R' F2 U2","insp":"","steps":[["pseudo xcross","U r2' R' U2' F R",6],["2nd pair","y' U2 R U R2'",10],["3rd pair/fix cross","U R U' R' U R D",17],["4th pair/ZBLS","R' D' R U' R' D R U R U' R'",28]],"stages":{"1":6,"2":10,"3":17},"head":3,"link":"https://www.speedsolving.com/reconstructions/xuanyi-geng-3-71-3x3-ao5.41724/"},{"id":"41723","who":"Xuanyi Geng","time":"4.33","ctx":"Deqing Small & Special 2026, part of the 3.71 average","rec":"Stewy","scr":"U' R2 U B2 U R2 D' B2 R2 U' R' F' D L' R F R' B2 U B F'","insp":"y2","steps":[["pseudo xcross","F U2' R' y' U R' U' R F R",9],["2nd pair","U' R U' R' L' U L",16],["3rd pair/finish cross","U' R U2' R' U L U F' L'",25],["4th pair/ZBLS","U R U2' R' U R U R' U2' R' F R F'",38]],"stages":{"1":9,"2":16,"3":25},"head":3,"link":"https://www.speedsolving.com/reconstructions/xuanyi-geng-3-71-3x3-ao5.41723/"},{"id":"41722","who":"Xuanyi Geng","time":"3.79","ctx":"Deqing Small & Special 2026, part of the 3.71 average","rec":"Stewy","scr":"L2 B2 D' B2 F2 D' B2 D' L2 B2 L' U2 R D2 R' U F R F2 D R","insp":"x' z2","steps":[["pseudo cross","r' R D R2' D R",6],["1st pair","U L F' L' F",11],["2nd pair","U R U' R'",15],["3rd pair/fix cross","U R' U R y' L U2 L' U D'",24],["4th pair/ZBLS","L' U2 L U' F R U R' F'",33]],"stages":{"1":11,"2":15,"3":24},"head":3,"link":"https://www.speedsolving.com/reconstructions/xuanyi-geng-3-71-3x3-ao5.41722/"},{"id":"41715","who":"Xuanyi Geng","time":"3.37","ctx":"Beijing Winter 2026, part of the 3.84 average","rec":"Stewy","scr":"B2 L2 U2 F2 U2 R2 U B2 F2 D2 F' D' R2 U2 R' U' R2 B' F2 L' F","insp":"x z","steps":[["pseudo cross","D r' D R' F2",5],["1st pair","U' L' U' L U R U' R' U R U' R'",17],["2nd/3rd pairs","y R U' R' U R U' R' D",25],["4th pair/ZBLS","y' U L F' L' F L' U' L2 F' L' F",36]],"stages":{"1":17,"3":25},"head":3,"link":null},{"id":"41713","who":"Xuanyi Geng","time":"3.71","ctx":"Beijing Winter 2026, part of the 3.84 average","rec":"Stewy","scr":"U' L2 U' L2 F2 R2 D2 B2 U2 B2 R D R2 F L2 B2 D' F R B' R2","insp":"x' z2","steps":[["pseudo cross","R2' U' D r2 U' r'",6],["1st pair","U R' U' R U R' U' R2",14],["2nd pair","U' R' U R U' R'",20],["3rd pair/finish cross","U2 L' U' L D",25],["4th pair/ZBLS","U' L' U2 L F U' R U' R' F'",35]],"stages":{"1":14,"2":20,"3":25},"head":3,"link":null},{"id":"5970","who":"Tymon Kolasiński","time":"7.42","ctx":"WCA World Championship 2019","rec":"Brest","scr":"U' R2 D R2 U2 R2 B2 D2 F2 U' L B' L' F' U2 L2 D R2 F' R2","insp":"z","steps":[["pseudo cross","(l R) D' R' D F2",6],["1st pair","U R R' U' R U R'",13],["XXcross","U L U L' u'",18],["3rd pair","U' r' F' r d R' U' R",26],["4th pair","U R U2' R' U' R U R'",34]],"stages":{"1":13,"2":18},"head":2,"link":null},{"id":"r14097","who":"Xuanyi Geng","time":"5.56","ctx":"Monkey League Season 6","rec":"Stewy","scr":"U R L' F' R2 B U2 R F L2 D' B2 R2 F2 R2 U F2 R2 L2 F2 U","insp":"x z","steps":[["pseudo xcross","R2' D2 r U2 L F' U2 L' U' D'",10],["2nd pair","R U R'",13],["3rd pair/fix cross","y' L' U L U' L' U' L R2' r2 U2' r2' R2",25],["4th pair/ZBLS","U2' y y' R U' R2' F R F' R U' R'",35]],"stages":{"1":10,"2":13,"3":25},"head":3,"link":"https://reco.nz/solve/14097"}];
+const STAGE={1:"Xcross",2:"XXcross",3:"XXXcross",4:"F2L"};
+const SHORT={1:"X",2:"XX",3:"XXX",4:"F2L"};
+const $=id=>document.getElementById(id);
+const first=w=>w.split(" ")[0];
+const pad=n=>String(n).padStart(2,"0");
+const KEY="pseudoTrainerV4";
+let store={last:null,log:[]};
+try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&Array.isArray(r.log))store=r;}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+
+const NORM={U:[0,1,0],R:[1,0,0],F:[0,0,1],D:[0,-1,0],L:[-1,0,0],B:[0,0,-1]};
+const ROT={U:v=>[-v[2],v[1],v[0]],D:v=>[v[2],v[1],-v[0]],R:v=>[v[0],v[2],-v[1]],L:v=>[v[0],-v[2],v[1]],F:v=>[v[1],-v[0],v[2]],B:v=>[-v[1],v[0],v[2]]};
+const AX={U:[1,1],D:[1,-1],R:[0,1],L:[0,-1],F:[2,1],B:[2,-1]};
+const COLOR={U:"#f1f1f1",D:"#f2d024",F:"#2fb55a",B:"#3b74e6",R:"#e0443c",L:"#f1902a"};
+function drawNet(seq){
+  const st=[];
+  for(const f in NORM)for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
+    const n=NORM[f];if(x*n[0]+y*n[1]+z*n[2]===1)st.push({p:[x,y,z],n:n.slice(),c:f});}
+  for(const m of seq.trim().split(/\s+/)){
+    const f=m[0],k=m.length===1?1:(m[1]==="2"?2:3),[ax,sg]=AX[f];
+    for(let i=0;i<k;i++)for(const s of st)if(s.p[ax]===sg){s.p=ROT[f](s.p);s.n=ROT[f](s.n);}
+  }
+  const cell={};
+  for(const s of st){
+    const [x,y,z]=s.p,n=s.n;let r,c;
+    if(n[1]===1){r=z+1;c=3+x+1;}
+    else if(n[1]===-1){r=6+1-z;c=3+x+1;}
+    else if(n[2]===1){r=3+1-y;c=3+x+1;}
+    else if(n[0]===1){r=3+1-y;c=6+1-z;}
+    else if(n[2]===-1){r=3+1-y;c=9+1-x;}
+    else{r=3+1-y;c=z+1;}
+    cell[r+"_"+c]=COLOR[s.c];
+  }
+  let h="";
+  for(let r=0;r<9;r++)for(let c=0;c<12;c++){const k=cell[r+"_"+c];h+=k?'<i style="background:'+k+'"></i>':'<i></i>';}
+  $("net").innerHTML=h;
+}
+
+let solver="all",queue=[],idx=0,res=[],mine=1,revealed=false;
+function pool(){return SOLVES.filter(s=>solver==="all"||first(s.who)===solver);}
+function show(id){for(const s of ["setup","play","done"])$(s).style.display="none";$(id).style.display=id==="play"?"grid":"flex";window.scrollTo(0,0);}
+function renderSetup(){
+  const o=[["all","All"],["Xuanyi","Xuanyi"],["Tymon","Tymon"]];
+  $("solverRow").innerHTML=o.map(x=>{const n=SOLVES.filter(s=>x[0]==="all"||first(s.who)===x[0]).length;return '<button class="opt'+(x[0]===solver?" on":"")+'" data-s="'+x[0]+'">'+x[1]+'<small>'+n+(n===1?" solve":" solves")+'</small></button>';}).join("");
+  $("last").textContent=store.last?"Last session: beat or matched "+store.last.ok+" of "+store.last.n:"";
+}
+function start(){
+  queue=pool().slice().sort(()=>Math.random()-.5);idx=0;res=[];show("play");load();
+}
+function cur(){return queue[idx];}
+function load(){
+  const s=cur(),t=s.head;mine=t;revealed=false;
+  $("count").innerHTML=pad(idx+1)+" <span>/ "+pad(queue.length)+"</span>";
+  $("scramble").textContent=s.scr;drawNet(s.scr);
+  $("who").innerHTML="<b>"+first(s.who)+"</b> &nbsp; "+STAGE[t];
+  $("big").textContent=s.stages[t];
+  $("moves").value="";$("note").value="";
+  renderSeg();$("ask").style.display="block";$("out").style.display="none";
+  renderList();
+  if(window.matchMedia("(min-width:821px)").matches)$("moves").focus();
+}
+function renderSeg(){$("seg").innerHTML=[1,2,3,4].map(k=>'<button type="button" data-p="'+k+'" class="'+(k===mine?"on":"")+'">'+SHORT[k]+'</button>').join("");}
+function renderList(){
+  $("list").innerHTML='<p class="lbl">Session</p>'+queue.map((s,i)=>{
+    const r=res[i],t=s.head;let right="",extra="";
+    if(r){ // only after you submit or skip: their time and move count
+      extra='<span class="nt">'+s.time+" single, "+STAGE[t]+" in "+s.stages[t]+'</span>';
+      right='<span class="res '+(r.r==="miss"?"miss":"win")+'">'+(r.p!==t?SHORT[r.p]+" ":"")+diffText(r.d)+'</span>';
+      if(r.n)extra+='<span class="nt">'+r.n.replace(/[<>&]/g,"")+'</span>';
+    }
+    const name=i<=idx?'<b>'+first(s.who)+'</b> <span class="st">'+SHORT[t]+'</span>':"";
+    return '<div class="rowi'+(i===idx?" cur":"")+'"><span class="n">'+pad(i+1)+'</span><span>'+name+'</span>'+(right||"<span></span>")+extra+'</div>';
+  }).join("");
+}
+function judge(p,m,t,c){if(p>t)return "win";if(p<t)return "miss";return m<c?"win":(m===c?"tie":"miss");}
+function diffText(d){return d===0?"0":(d>0?"+"+d:"-"+(-d));}
+function reveal(){
+  const s=cur(),t=s.head,c=s.stages[t],name=first(s.who),raw=$("moves").value,v=$("verdict");
+  if(raw===""){$("moves").focus();return;}
+  const m=Math.max(0,Math.min(80,parseInt(raw,10)||0)),r=judge(mine,m,t,c),n=$("note").value.trim(),d=m-c;
+  $("youN").textContent=m;$("youS").textContent=STAGE[mine];
+  $("themL").textContent=name;$("themN").textContent=c;$("themS").textContent=STAGE[t];
+  const mv=k=>k+(k===1?" move":" moves");
+  let txt=d===0?"Same move count":(d<0?"You were "+mv(-d)+" less":"You were "+mv(d)+" more");
+  if(mine>t)txt+=", and you got more pairs";else if(mine<t)txt+=", with fewer pairs";
+  v.textContent=txt;v.className=r==="miss"?"miss":"win";
+  res[idx]={p:mine,m:m,r:r,n:n,d:d};
+  store.log.push({id:s.id,p:mine,m:m,c:c,r:r,n:n,ts:Date.now()});if(store.log.length>1000)store.log.shift();save();
+  let rows=s.insp?'<tr><td class="l">inspection</td><td class="m">'+s.insp+'</td><td class="c"></td></tr>':"";
+  rows+=s.steps.map(x=>'<tr'+(x[2]===c?' class="hit"':"")+'><td class="l">'+x[0]+'</td><td class="m">'+x[1]+'</td><td class="c">'+x[2]+'</td></tr>').join("");
+  $("line").innerHTML=rows;
+  $("credit").innerHTML=s.who+", "+s.time+" single, "+s.ctx+". Running move count on the right. Reconstruction by "+s.rec+"."+(s.link?' <a href="'+s.link+'" target="_blank" rel="noopener">source</a>':"");
+  $("next").textContent=idx+1<queue.length?"NEXT":"FINISH";
+  $("ask").style.display="none";$("out").style.display="block";revealed=true;renderList();
+}
+function next(){
+  if(idx+1<queue.length){idx++;load();return;}
+  const done=res.filter(r=>r&&r.r),ok=done.filter(r=>r.r!=="miss").length;
+  store.last={ok:ok,n:queue.length};save();
+  $("score").textContent=ok+" / "+queue.length;
+  $("scoreSub").textContent="beat or matched";
+  show("done");
+}
+$("solverRow").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;solver=b.dataset.s;renderSetup();});
+$("startBtn").onclick=start;$("againBtn").onclick=start;
+$("backBtn").onclick=()=>{renderSetup();show("setup");};
+$("quit").onclick=()=>{renderSetup();show("setup");};
+$("seg").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;mine=+b.dataset.p;renderSeg();});
+$("entry").onsubmit=e=>{e.preventDefault();reveal();};
+$("next").onclick=next;
+document.addEventListener("keydown",e=>{
+  if($("play").style.display!=="grid"||!revealed)return;
+  if(e.key==="Enter"){e.preventDefault();next();}
+  else if(e.key==="r"){load();}
+});
+renderSetup();
+</script>
+</body>
+</html>
