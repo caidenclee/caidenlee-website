@@ -127,6 +127,11 @@ kbd{font-family:inherit;background:var(--card);border:1px solid var(--line);bord
 #done .two .ghost{border-radius:12px;font-size:14px}
 
 #home{text-align:center;margin:26px 0 0;font-size:12px}
+#resumeBtn{margin-bottom:8px}
+#startBtn.ghost{width:100%;border-radius:12px;padding:14px;font-size:13px;letter-spacing:.06em}
+#bar .r{display:flex;gap:6px;justify-content:flex-end}
+#wipe{background:none;border:none;color:var(--faint);font-size:12px;font-weight:600;padding:4px 6px;margin:6px auto 0;display:block;text-decoration:underline;text-underline-offset:3px}
+#wipe:hover{color:var(--sub)}
 #home a{color:var(--faint);text-decoration:none;font-weight:600}
 #home a:hover{color:var(--sub)}
 
@@ -160,8 +165,10 @@ kbd{font-family:inherit;background:var(--card);border:1px solid var(--line);bord
   <p class="lead">Real pseudo solves. Match or beat their moves.</p>
   <p class="lbl">Solver</p>
   <div class="optrow" id="solverRow"></div>
+  <button class="start" id="resumeBtn" style="display:none"></button>
   <button class="start" id="startBtn">START</button>
   <p id="last"></p>
+  <button id="wipe" type="button" style="display:none">clear saved results</button>
   <p id="home"><a href="/">caidenlee.com</a></p>
 </div></section>
 
@@ -169,7 +176,7 @@ kbd{font-family:inherit;background:var(--card);border:1px solid var(--line);bord
   <div id="bar">
     <div id="count"></div>
     <div id="scramble"></div>
-    <div class="r"><button class="ghost" id="quit">exit</button></div>
+    <div class="r"><button class="ghost" id="reset" title="Start this session over">reset</button><button class="ghost" id="quit">exit</button></div>
   </div>
   <div id="list"></div>
   <div id="stage">
@@ -249,16 +256,46 @@ function drawNet(seq){
   $("net").innerHTML=h;
 }
 
-let solver="all",queue=[],idx=0,res=[],mine=1,revealed=false,view=null;
+let solver="all",queue=[],idx=0,res=[],mine=1,revealed=false,view=null,finished=false;
+/* the session in progress is kept in this browser, so a refresh picks up where you left off */
+const SKEY="pseudoTrainerSession";
+function saveSession(){
+  try{localStorage.setItem(SKEY,JSON.stringify({solver:solver,ids:queue.map(s=>s.id),idx:idx,res:res,revealed:revealed,finished:finished,
+    draft:{m:$("moves").value,n:$("note").value,p:mine}}));}catch(e){}
+}
+function readSession(){
+  try{
+    const x=JSON.parse(localStorage.getItem(SKEY)||"null");
+    if(!x||!Array.isArray(x.ids)||!x.ids.length)return null;
+    const q=x.ids.map(id=>SOLVES.find(s=>s.id===id));
+    if(q.some(s=>!s)||!(x.idx>=0&&x.idx<q.length))return null; // solves changed since it was saved
+    x.q=q;return x;
+  }catch(e){return null;}
+}
+function clearSession(){try{localStorage.removeItem(SKEY);}catch(e){}}
+function resume(x){
+  solver=x.solver;queue=x.q;idx=x.idx;res=Array.isArray(x.res)?x.res:[];view=null;finished=!!x.finished;
+  if(finished){showDone();return;}
+  show("play");load();
+  const d=x.draft||{};
+  if(x.revealed&&res[idx]){revealed=true;renderOut(idx);renderList();}
+  else{$("moves").value=d.m||"";$("note").value=d.n||"";if(d.p>=1&&d.p<=4){mine=d.p;renderSeg();}}
+  saveSession();
+}
 function pool(){return SOLVES.filter(s=>solver==="all"||first(s.who)===solver);}
-function show(id){for(const s of ["setup","play","done"])$(s).style.display="none";$(id).style.display=id==="play"?"grid":"flex";window.scrollTo(0,0);}
+function show(id){for(const s of ["setup","play","done"])$(s).style.display="none";$(id).style.display=id==="play"?"grid":"flex";window.scrollTo(0,0);try{localStorage.setItem("pseudoTrainerScreen",id);}catch(e){}}
 function renderSetup(){
   const o=[["all","All"],["Xuanyi","Xuanyi"],["Tymon","Tymon"]];
   $("solverRow").innerHTML=o.map(x=>{const n=SOLVES.filter(s=>x[0]==="all"||first(s.who)===x[0]).length;return '<button class="opt'+(x[0]===solver?" on":"")+'" aria-pressed="'+(x[0]===solver)+'" data-s="'+x[0]+'">'+x[1]+'<small>'+n+(n===1?" solve":" solves")+'</small></button>';}).join("");
   $("last").textContent=store.last?"Last session: beat or matched "+store.last.ok+" of "+store.last.n:"";
+  const x=readSession(),open=x&&!x.finished;
+  $("resumeBtn").style.display=open?"block":"none";
+  if(open)$("resumeBtn").textContent="RESUME "+pad(x.idx+1)+" / "+pad(x.q.length);
+  $("startBtn").className=open?"ghost":"start";$("startBtn").textContent=open?"NEW SESSION":"START";
+  $("wipe").style.display=(x||store.last||store.log.length)?"block":"none";
 }
 function start(){
-  queue=pool().slice();for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}idx=0;res=[];view=null;show("play");load();
+  queue=pool().slice();for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}idx=0;res=[];view=null;finished=false;show("play");load();
 }
 function cur(){return queue[idx];}
 function bar(i){
@@ -275,7 +312,7 @@ function load(){
   $("big").textContent=s.stages[t];
   $("moves").value="";$("note").value="";
   renderSeg();$("ask").style.display="block";$("out").style.display="none";
-  renderList();
+  renderList();saveSession();
   if(wide())$("moves").focus();
 }
 function renderSeg(){$("seg").innerHTML=[1,2,3,4].map(k=>'<button type="button" data-p="'+k+'" class="'+(k===mine?"on":"")+'" aria-pressed="'+(k===mine)+'">'+SHORT[k]+'</button>').join("");}
@@ -323,7 +360,7 @@ function reveal(){
   const m=Math.max(0,Math.min(80,parseInt(raw,10)||0)),r=judge(mine,m,t,c),n=$("note").value.trim(),d=m-c;
   res[idx]={p:mine,m:m,r:r,n:n,d:d};
   store.log.push({id:s.id,p:mine,m:m,c:c,r:r,n:n,ts:Date.now()});if(store.log.length>1000)store.log.shift();save();
-  revealed=true;renderOut(idx);renderList();
+  revealed=true;renderOut(idx);renderList();saveSession();
 }
 function openPast(i){
   if(i===idx){backToCurrent();return;}
@@ -341,15 +378,31 @@ function next(){
   if(idx+1<queue.length){idx++;load();return;}
   const done=res.filter(r=>r&&r.r),ok=done.filter(r=>r.r!=="miss").length;
   store.last={ok:ok,n:queue.length};save();
+  finished=true;saveSession();showDone();
+}
+function showDone(){
+  const ok=res.filter(r=>r&&r.r&&r.r!=="miss").length;
   $("score").textContent=ok+" / "+queue.length;
   $("scoreSub").textContent="beat or matched";
   show("done");
 }
 $("solverRow").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;solver=b.dataset.s;renderSetup();});
-$("startBtn").onclick=start;$("againBtn").onclick=start;
+$("startBtn").onclick=()=>{
+  const x=readSession();
+  if(x&&!x.finished&&x.res.some(r=>r)&&!confirm("Start a new session? The one you have going ("+x.res.filter(r=>r).length+" of "+x.q.length+" done) will be cleared."))return;
+  start();
+};
+$("againBtn").onclick=start;
+$("resumeBtn").onclick=()=>{const x=readSession();if(x)resume(x);else renderSetup();};
+$("reset").onclick=()=>{if(confirm("Start this session over? Your results in it will be cleared."))start();};
+$("wipe").onclick=()=>{
+  if(!confirm("Clear all saved results? This can't be undone."))return;
+  clearSession();store={last:null,log:[]};save();renderSetup();
+};
+$("moves").addEventListener("input",saveSession);$("note").addEventListener("input",saveSession);
 $("backBtn").onclick=()=>{renderSetup();show("setup");};
 $("quit").onclick=()=>{renderSetup();show("setup");};
-$("seg").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;mine=+b.dataset.p;renderSeg();});
+$("seg").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;mine=+b.dataset.p;renderSeg();saveSession();});
 $("entry").onsubmit=e=>{e.preventDefault();reveal();};
 $("next").onclick=()=>{if(view!==null)backToCurrent();else next();};
 $("list").addEventListener("click",e=>{const r=e.target.closest("[data-i]");if(r)openPast(+r.dataset.i);});
@@ -368,6 +421,8 @@ document.addEventListener("keydown",e=>{
   else if(e.key==="r"){load();}
 });
 renderSetup();
+{const x=readSession();let on=null;try{on=localStorage.getItem("pseudoTrainerScreen");}catch(e){}
+ if(x&&on==="play"&&!x.finished)resume(x);else if(x&&on==="done"&&x.finished)resume(x);else show("setup");}
 </script>
 </body>
 </html>
